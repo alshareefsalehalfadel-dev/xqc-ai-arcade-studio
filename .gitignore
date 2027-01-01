@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.wrangler/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Local database / backups
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
