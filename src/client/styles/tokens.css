@@ -1,0 +1,42 @@
+:root {
+  /* Matte editorial dark-studio palette — zero neon glow, zero glassmorphism */
+  --bg-canvas: #0b0c0e;
+  --bg-surface: #121418;
+  --bg-elevated: #181b21;
+  --bg-hover: #20242c;
+
+  --border-hairline: #232730;
+  --border-strong: #343a47;
+
+  --ink-primary: #f2f3f5;
+  --ink-secondary: #a1a8b5;
+  --ink-muted: #707887;
+
+  --accent-amber: #e09f3e;
+  --accent-sage: #5fa87b;
+  --accent-vermilion: #d64545;
+  --accent-slate: #5c8ec4;
+
+  --accent-amber-soft: #261e12;
+  --accent-sage-soft: #132219;
+  --accent-vermilion-soft: #281414;
+  --accent-slate-soft: #141e29;
+
+  /* Strictly 2 self-hosted fonts */
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & layout rhythm */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --rail-width: 248px;
+  --mobile-nav-h: 64px;
+
+  /* Motion tokens (Emil Kowalski design engineering) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-ui: 180ms;
+  --dur-enter: 220ms;
+}

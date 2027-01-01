@@ -1,0 +1,41 @@
+{
+  "name": "xqc-ai-arcade-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "cf:types": "node .\\node_modules\\wrangler\\bin\\wrangler.js types --env-interface CloudflareEnv --include-runtime=false",
+    "cf:migrate:local": "node .\\node_modules\\wrangler\\bin\\wrangler.js d1 migrations apply xqc-arcade-db --local",
+    "cf:dev": "node .\\node_modules\\wrangler\\bin\\wrangler.js dev --port 8787 --local",
+    "cf:bundle": "node .\\node_modules\\wrangler\\bin\\wrangler.js deploy --dry-run --outdir dist/worker-bundle"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@fontsource/space-grotesk": "^5.2.8",
+    "hono": "^4.12.9",
+    "lucide-react": "^1.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "playwright-core": "^1.59.1",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

@@ -1,0 +1,112 @@
+name: Blue Team Security & Production Defense Scan
+
+on:
+  push:
+    branches: [main, master, "feat/**", "release/**", "compliance-fixes"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blue-team-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep-sast:
+    name: Semgrep (Security Audit, Secrets & Stack Rules)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+
+      - name: Run Semgrep SAST & stack-aware rule packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIGS=(
+            --config p/security-audit
+            --config p/secrets
+            --config p/owasp-top-ten
+          )
+          if [ -f "package.json" ]; then
+            CONFIGS+=(--config p/javascript --config p/typescript)
+          fi
+          if [ -f "next.config.js" ] || [ -f "next.config.mjs" ] || [ -f "next.config.ts" ]; then
+            CONFIGS+=(--config p/nextjs --config p/react)
+          elif [ -f "package.json" ] && grep -q '"react"' package.json; then
+            CONFIGS+=(--config p/react)
+          fi
+          if [ -f "requirements.txt" ] || [ -f "pyproject.toml" ]; then
+            CONFIGS+=(--config p/python)
+          fi
+          if [ -f "go.mod" ]; then
+            CONFIGS+=(--config p/golang)
+          fi
+          if [ -f "Dockerfile" ] || find . -maxdepth 3 -name "Dockerfile*" | grep -q .; then
+            CONFIGS+=(--config p/dockerfile)
+          fi
+          if find . -maxdepth 3 \( -path "*/k8s/*.yml" -o -path "*/k8s/*.yaml" -o -path "*/manifests/*.yaml" \) | grep -q .; then
+            CONFIGS+=(--config p/kubernetes)
+          fi
+          uvx semgrep scan "${CONFIGS[@]}" --error --metrics=off .
+
+  secrets-scan:
+    name: Secrets Scan (Gitleaks + TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full git history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secrets scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run TruffleHog verified & unknown secrets scan (diff)
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '' && github.event.before != '0000000000000000000000000000000000000000')
+        uses: trufflesecurity/trufflehog@de08ba546b29b41af0a67d8eb5e2e85f60182a3c # main
+        with:
+          path: ./
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
+          extra_args: --results=verified,unknown
+
+      - name: Run TruffleHog verified & unknown secrets scan (full repo)
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.event.before == '' || github.event.before == '0000000000000000000000000000000000000000'))
+        uses: trufflesecurity/trufflehog@de08ba546b29b41af0a67d8eb5e2e85f60182a3c # main
+        with:
+          path: ./
+          extra_args: --results=verified,unknown
+
+  dependency-audit:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js (when package.json exists)
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Audit JavaScript / Node dependencies
+        if: hashFiles('package.json') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "package-lock.json" ]; then
+            npm audit --audit-level=high
+          else
+            echo "::warning::No package-lock.json detected."
+            exit 1
+          fi
